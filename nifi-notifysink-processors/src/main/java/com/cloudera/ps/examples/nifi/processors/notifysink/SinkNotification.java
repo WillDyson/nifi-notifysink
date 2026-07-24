@@ -3,7 +3,6 @@ package com.cloudera.ps.examples.nifi.processors.notifysink;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -48,6 +47,16 @@ public class SinkNotification extends AbstractProcessor {
             .identifiesControllerService(RecordSinkService.class)
             .build();
 
+    public static final PropertyDescriptor COMPONENT_UUID_FIELD = new PropertyDescriptor
+            .Builder()
+            .name("Component UUID field")
+            .displayName("Component UUID field")
+            .description("Save the SinkNotification component UUID under a field of this given name")
+            .required(false)
+            .expressionLanguageSupported(ExpressionLanguageScope.ENVIRONMENT)
+            .addValidator(StandardValidators.NON_EMPTY_VALIDATOR)
+            .build();
+
     public static final Relationship REL_SUCCESS = new Relationship.Builder()
             .name("success")
             .description("success relationship")
@@ -62,13 +71,17 @@ public class SinkNotification extends AbstractProcessor {
 
     private Set<Relationship> relationships;
 
+    private String componentUUID;
+
     private RecordSchema schema;
 
     @Override
     protected void init(final ProcessorInitializationContext context) {
-        descriptors = List.of(SINK_SERVICE);
+        descriptors = List.of(SINK_SERVICE, COMPONENT_UUID_FIELD);
 
         relationships = Set.of(REL_SUCCESS, REL_FAILURE);
+
+        componentUUID = context.getIdentifier();
     }
 
     @Override
@@ -94,11 +107,17 @@ public class SinkNotification extends AbstractProcessor {
 
     @OnScheduled
     public void onScheduled(final ProcessContext context) {
-        schema = new SimpleRecordSchema(
+        List<RecordField> fieldSchema =
             context.getProperties().entrySet().stream()
                 .filter(e -> e.getKey().isDynamic())
                 .map(e -> new RecordField(e.getKey().getName(), RecordFieldType.STRING.getDataType()))
-                .collect(Collectors.toList()));
+                .collect(Collectors.toList());
+
+        if (context.getProperty(COMPONENT_UUID_FIELD).isSet()) {
+            fieldSchema.add(new RecordField(context.getProperty(COMPONENT_UUID_FIELD).evaluateAttributeExpressions().getValue(), RecordFieldType.STRING.getDataType()));
+        }
+
+        schema = new SimpleRecordSchema(fieldSchema);
     }
 
     @Override
@@ -111,12 +130,16 @@ public class SinkNotification extends AbstractProcessor {
         final RecordSinkService recordSinkService = context.getProperty(SINK_SERVICE)
                 .asControllerService(RecordSinkService.class);
 
-        Map<String, Object> fields = context.getProperties().entrySet().stream()
+        HashMap<String, Object> fields = new HashMap<>(context.getProperties().entrySet().stream()
             .filter(e -> e.getKey().isDynamic())
             .collect(Collectors.toMap(
                 e -> e.getKey().getName(), 
                 e -> context.getProperty(e.getKey()).evaluateAttributeExpressions(flowFile).getValue()
-            ));
+            )));
+
+        if (context.getProperty(COMPONENT_UUID_FIELD).isSet()) {
+            fields.put(context.getProperty(COMPONENT_UUID_FIELD).evaluateAttributeExpressions().getValue(), componentUUID);
+        }
 
         Record notificationRecord = new MapRecord(schema, fields);
 

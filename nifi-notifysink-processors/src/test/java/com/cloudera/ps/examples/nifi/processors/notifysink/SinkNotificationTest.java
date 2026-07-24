@@ -38,4 +38,23 @@ public class SinkNotificationTest {
         Map<String, Object> row = rows.get(0);
         assertEquals(Map.of("property1", "value1", "property2", "value2", "property3", "3"), row);
     }
+
+    @Test
+    public void simpleNotificationWithUUID() throws Exception {
+        testRunner.addControllerService("MockRecordSinkService", mockRecordSinkService);
+        testRunner.enableControllerService(mockRecordSinkService);
+        testRunner.setProperty("property1", "${attr1}");
+        testRunner.setProperty("property2", "value2");
+        testRunner.setProperty("property3", "3");
+        testRunner.setProperty(SinkNotification.COMPONENT_UUID_FIELD, "component-uuid");
+        testRunner.enqueue("content", Map.of("attr1", "value1"));
+        testRunner.run();
+
+        testRunner.assertAllFlowFilesTransferred(SinkNotification.REL_SUCCESS, 1);
+        List<Map<String, Object>> rows = mockRecordSinkService.getRows();
+        assertEquals(1, rows.size());
+        Map<String, Object> row = rows.get(0);
+        String componentUUID = testRunner.getProcessor().getIdentifier();
+        assertEquals(Map.of("property1", "value1", "property2", "value2", "property3", "3", "component-uuid", componentUUID), row);
+    }
 }
