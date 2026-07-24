@@ -19,18 +19,18 @@
     <parent>
         <groupId>com.cloudera.ps.examples.nifi</groupId>
         <artifactId>notify-sink</artifactId>
-        <version>0.5</version>
+        <version>0.6</version>
     </parent>
 
     <artifactId>nifi-notifysink-nar</artifactId>
-    <version>0.5</version>
+    <version>0.6</version>
     <packaging>nar</packaging>
 
     <dependencies>
         <dependency>
             <groupId>com.cloudera.ps.examples.nifi</groupId>
             <artifactId>nifi-notifysink-processors</artifactId>
-            <version>0.5</version>
+            <version>0.6</version>
         </dependency>
         <dependency>
             <groupId>org.apache.nifi</groupId>

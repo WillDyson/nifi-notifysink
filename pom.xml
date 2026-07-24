@@ -24,7 +24,7 @@
 
     <groupId>com.cloudera.ps.examples.nifi</groupId>
     <artifactId>notify-sink</artifactId>
-    <version>0.5</version>
+    <version>0.6</version>
     <packaging>pom</packaging>
 
     <modules>
